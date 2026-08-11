@@ -1,0 +1,24 @@
+# 数据文件（运行时自动生成，含个人数据）
+*.db
+data_insight.db
+dist/data_insight.db
+
+# 日志（运行时生成）
+*.log
+dist/server.log
+dist/server.err
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / 编辑器
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 临时文件
+*.tmp
+*.bak

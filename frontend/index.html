@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据洞察平台 | Data Insight Platform</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/element-plus@2/dist/index.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/element-plus@2/dist/index.full.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f7fa;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        .stat-card .label {
+            color: #909399;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #303133;
+        }
+        .stat-card.primary .value {
+            color: #409eff;
+        }
+        .stat-card.success .value {
+            color: #67c23a;
+        }
+        .stat-card.warning .value {
+            color: #e6a23c;
+        }
+        .stat-card.danger .value {
+            color: #f56c6c;
+        }
+
+        /* 告警高亮（呼应 iot-alert-system） */
+        .stat-card.alert .value {
+            color: #ff4d4f;
+        }
+        .alert-banner {
+            background: linear-gradient(90deg, #fff1f0 0%, #fff7e6 100%);
+            border-left: 4px solid #ff4d4f;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: #5c1c1c;
+        }
+        .alert-banner .alert-icon {
+            font-size: 20px;
+        }
+        .alert-banner .alert-num {
+            font-weight: bold;
+            font-size: 18px;
+            color: #ff4d4f;
+            margin: 0 4px;
+        }
+        .alert-banner.critical {
+            background: linear-gradient(90deg, #ffccc7 0%, #ffa39e 100%);
+            border-left-color: #cf1322;
+        }
+
+        /* 表格行告警样式 */
+        .el-table .row-warning {
+            background-color: #fff7e6 !important;
+        }
+        .el-table .row-warning:hover > td {
+            background-color: #ffe7ba !important;
+        }
+        .el-table .row-critical {
+            background-color: #fff1f0 !important;
+        }
+        .el-table .row-critical:hover > td {
+            background-color: #ffccc7 !important;
+        }
+        .alert-tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+        .alert-tag.level-0 {
+            background: #f0f9ff;
+            color: #909399;
+            border: 1px solid #d9ecff;
+        }
+        .alert-tag.level-1 {
+            background: #fff7e6;
+            color: #d46b08;
+            border: 1px solid #ffd591;
+        }
+        .alert-tag.level-2 {
+            background: #fff1f0;
+            color: #cf1322;
+            border: 1px solid #ffa39e;
+            animation: pulse-red 1.5s infinite;
+        }
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(255, 77, 79, 0); }
+        }
+
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #303133;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .upload-area {
+            border: 2px dashed #dcdfe6;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            border-color: #409eff;
+            background: #f5f7fa;
+        }
+        .upload-area i {
+            font-size: 48px;
+            color: #909399;
+            margin-bottom: 16px;
+        }
+        .upload-area p {
+            color: #606266;
+            margin-bottom: 8px;
+        }
+        .upload-area .tip {
+            color: #909399;
+            font-size: 12px;
+        }
+        .chart-container {
+            height: 350px;
+            margin-top: 20px;
+        }
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+        .pagination {
+            margin-top: 20px;
+            text-align: right;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #909399;
+        }
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+        .tag-category {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .tag-category-1 { background: #ecf5ff; color: #409eff; }
+        .tag-category-2 { background: #f0f9eb; color: #67c23a; }
+        .tag-category-3 { background: #fdf6ec; color: #e6a23c; }
+        .tag-category-4 { background: #fef0f0; color: #f56c6c; }
+        .tag-category-5 { background: #f4f4f5; color: #909399; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <h1>📊 数据洞察平台</h1>
+            <p>Data Insight Platform - 让数据分析更简单</p>
+        </div>
+
+        <div class="container">
+            <!-- 统计卡片 -->
+            <div class="stats-cards" v-if="stats.total_count > 0">
+                <div class="stat-card primary">
+                    <div class="label">总记录数</div>
+                    <div class="value">{{ formatNumber(stats.total_count) }}</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="label">数值总和</div>
+                    <div class="value">{{ formatNumber(stats.total_sum) }}</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="label">平均值</div>
+                    <div class="value">{{ formatNumber(stats.average, 2) }}</div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="label">最大值</div>
+                    <div class="value">{{ formatNumber(stats.max) }}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">最小值</div>
+                    <div class="value">{{ formatNumber(stats.min) }}</div>
+                </div>
+                <div class="stat-card alert" v-if="alertStats.total_alerts > 0">
+                    <div class="label">告警数 ⚠️</div>
+                    <div class="value">{{ alertStats.total_alerts }}</div>
+                </div>
+            </div>
+
+            <!-- 告警 banner：超阈值时高亮（呼应简历 iot-alert-system） -->
+            <div class="alert-banner" :class="{ critical: alertStats.critical_count > 0 }" v-if="alertStats.total_alerts > 0">
+                <span class="alert-icon">{{ alertStats.critical_count > 0 ? '🚨' : '⚠️' }}</span>
+                <span>
+                    当前共有 <span class="alert-num">{{ alertStats.total_alerts }}</span> 条传感器数据超过预设阈值
+                    <template v-if="alertStats.critical_count > 0">，其中 <span class="alert-num">{{ alertStats.critical_count }}</span> 条达到严重级别</template>
+                    。告警行已在表格中标黄/标红提示。
+                </span>
+            </div>
+
+            <!-- 文件上传 -->
+            <div class="section">
+                <div class="section-title">
+                    <span>📁</span>
+                    <span>数据导入</span>
+                </div>
+                <el-upload
+                    drag
+                    action="http://localhost:8080/api/upload"
+                    :on-success="handleUploadSuccess"
+                    :on-error="handleUploadError"
+                    accept=".csv,.xlsx,.xls,.json"
+                    :show-file-list="false">
+                    <el-icon class="el-icon--upload" style="font-size: 48px; color: #909399;"><upload-filled /></el-icon>
+                    <div class="el-upload__text">
+                        拖拽文件到此处或 <em>点击上传</em>
+                    </div>
+                    <template #tip>
+                        <div class="el-upload__tip">
+                            支持 CSV、Excel(.xlsx/.xls)、JSON 格式文件
+                        </div>
+                    </template>
+                </el-upload>
+            </div>
+
+            <!-- 数据图表 -->
+            <div v-if="categoryStats.length > 0">
+                <div class="charts-row">
+                    <div class="section">
+                        <div class="section-title">
+                            <span>📈</span>
+                            <span>分类统计（柱状图）</span>
+                        </div>
+                        <div id="barChart" class="chart-container"></div>
+                    </div>
+                    <div class="section">
+                        <div class="section-title">
+                            <span>🥧</span>
+                            <span>占比分布（饼图）</span>
+                        </div>
+                        <div id="pieChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="section" v-if="records.length > 0">
+                <div class="section-title">
+                    <span>📋</span>
+                    <span>数据明细</span>
+                </div>
+                <el-table :data="records" style="width: 100%" v-loading="loading" :row-class-name="rowAlertClass">
+                    <el-table-column prop="id" label="ID" width="80" sortable></el-table-column>
+                    <el-table-column prop="name" label="名称" min-width="150"></el-table-column>
+                    <el-table-column prop="category" label="分类" width="120">
+                        <template #default="scope">
+                            <span :class="'tag-category tag-category-' + (scope.row.category.length % 5 + 1)">
+                                {{ scope.row.category || '未分类' }}
+                            </span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="value" label="数值" width="120" sortable>
+                        <template #default="scope">
+                            <strong>{{ formatNumber(scope.row.value) }} <span style="font-size:11px;color:#909399;font-weight:normal" v-if="scope.row.unit">{{ scope.row.unit }}</span></strong>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="状态" width="110" sortable :sort-method="(a,b) => (a.alert_level||0) - (b.alert_level||0)">
+                        <template #default="scope">
+                            <span :class="'alert-tag level-' + (scope.row.alert_level || 0)">{{ scope.row.alert_text || '正常' }}</span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="date" label="日期" width="120"></el-table-column>
+                    <el-table-column prop="created_at" label="导入时间" width="180">
+                        <template #default="scope">
+                            {{ formatDate(scope.row.created_at) }}
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="操作" width="100">
+                        <template #default="scope">
+                            <el-button type="danger" size="small" @click="deleteRecord(scope.row.id)">
+                                删除
+                            </el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+                <div class="pagination">
+                    <el-pagination
+                        v-model:current-page="page"
+                        v-model:page-size="pageSize"
+                        :page-sizes="[10, 20, 50, 100]"
+                        :total="total"
+                        layout="total, sizes, prev, pager, next"
+                        @size-change="fetchRecords"
+                        @current-change="fetchRecords">
+                    </el-pagination>
+                </div>
+            </div>
+
+            <!-- 空状态 -->
+            <div class="section" v-if="records.length === 0 && !loading">
+                <div class="empty-state">
+                    <div style="font-size: 64px; margin-bottom: 16px;">📭</div>
+                    <h3>暂无数据</h3>
+                    <p>请上传 CSV、Excel 或 JSON 文件开始分析</p>
+                    <div style="margin-top: 24px; padding: 20px; background: #f5f7fa; border-radius: 8px; text-align: left; max-width: 500px; margin-left: auto; margin-right: auto;">
+                        <p style="margin-bottom: 12px; color: #606266;"><strong>支持的文件格式示例：</strong></p>
+                        <p style="font-size: 13px; color: #909399; line-height: 1.8;">
+                            CSV: name,category,value,date<br>
+                            Excel: 同上，表头在第一行<br>
+                            JSON: [{"name":"...","category":"...","value":123,"date":"2024-01-01"}]
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted, nextTick } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        const API_BASE = 'http://localhost:8080/api';
+
+        createApp({
+            setup() {
+                const records = ref([]);
+                const stats = ref({
+                    total_count: 0,
+                    total_sum: 0,
+                    average: 0,
+                    max: 0,
+                    min: 0
+                });
+                const categoryStats = ref([]);
+                const alertStats = ref({ warning_count: 0, critical_count: 0, total_alerts: 0 });
+                const page = ref(1);
+                const pageSize = ref(20);
+                const total = ref(0);
+                const loading = ref(false);
+                let barChart = null;
+                let pieChart = null;
+
+                // 获取数据列表
+                const fetchRecords = async () => {
+                    loading.value = true;
+                    try {
+                        const res = await fetch(`${API_BASE}/records?page=${page.value}&pageSize=${pageSize.value}`);
+                        const data = await res.json();
+                        records.value = data.data || [];
+                        total.value = data.total || 0;
+                    } catch (err) {
+                        ElMessage.error('获取数据失败');
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                // 获取统计数据
+                const fetchStats = async () => {
+                    try {
+                        const res = await fetch(`${API_BASE}/stats`);
+                        stats.value = await res.json();
+                    } catch (err) {
+                        console.error('获取统计失败', err);
+                    }
+                };
+
+                // 获取分类统计
+                const fetchCategoryStats = async () => {
+                    try {
+                        const res = await fetch(`${API_BASE}/category-stats`);
+                        categoryStats.value = await res.json();
+                        nextTick(() => {
+                            initCharts();
+                        });
+                    } catch (err) {
+                        console.error('获取分类统计失败', err);
+                    }
+                };
+
+                // 获取告警统计（顶部告警卡 + banner）
+                const fetchAlertStats = async () => {
+                    try {
+                        const res = await fetch(`${API_BASE}/alert-stats`);
+                        alertStats.value = await res.json();
+                    } catch (err) {
+                        console.error('获取告警统计失败', err);
+                    }
+                };
+
+                // 表格行 class 绑定：根据 alert_level 上色
+                const rowAlertClass = ({ row }) => {
+                    if (!row) return '';
+                    if (row.alert_level === 2) return 'row-critical';
+                    if (row.alert_level === 1) return 'row-warning';
+                    return '';
+                };
+
+                // 初始化图表
+                const initCharts = () => {
+                    if (categoryStats.value.length === 0) return;
+
+                    const categories = categoryStats.value.map(s => s.category || '未分类');
+                    const counts = categoryStats.value.map(s => s.count);
+                    const sums = categoryStats.value.map(s => s.sum);
+
+                    // 柱状图
+                    const barDom = document.getElementById('barChart');
+                    if (barDom) {
+                        if (barChart) barChart.dispose();
+                        barChart = echarts.init(barDom);
+                        barChart.setOption({
+                            tooltip: { trigger: 'axis' },
+                            legend: { data: ['数量', '总和'] },
+                            xAxis: { type: 'category', data: categories },
+                            yAxis: { type: 'value' },
+                            series: [
+                                { name: '数量', type: 'bar', data: counts, itemStyle: { color: '#409eff' } },
+                                { name: '总和', type: 'bar', data: sums, itemStyle: { color: '#67c23a' } }
+                            ]
+                        });
+                    }
+
+                    // 饼图
+                    const pieDom = document.getElementById('pieChart');
+                    if (pieDom) {
+                        if (pieChart) pieChart.dispose();
+                        pieChart = echarts.init(pieDom);
+                        pieChart.setOption({
+                            tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                            legend: { orient: 'vertical', left: 'left' },
+                            series: [{
+                                type: 'pie',
+                                radius: ['40%', '70%'],
+                                avoidLabelOverlap: false,
+                                itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+                                label: { show: false },
+                                emphasis: { label: { show: true, fontSize: 16, fontWeight: 'bold' } },
+                                data: categoryStats.value.map(s => ({
+                                    name: s.category || '未分类',
+                                    value: s.sum
+                                }))
+                            }]
+                        });
+                    }
+                };
+
+                // 处理上传成功
+                const handleUploadSuccess = (res) => {
+                    ElMessage.success(`上传成功！导入 ${res.count} 条数据`);
+                    fetchRecords();
+                    fetchStats();
+                    fetchCategoryStats();
+                    fetchAlertStats();
+                };
+
+                // 处理上传失败
+                const handleUploadError = (err) => {
+                    ElMessage.error('上传失败，请检查文件格式');
+                };
+
+                // 删除记录
+                const deleteRecord = async (id) => {
+                    try {
+                        await ElMessageBox.confirm('确定删除这条记录吗？', '提示', { type: 'warning' });
+                        const res = await fetch(`${API_BASE}/records/${id}`, { method: 'DELETE' });
+                        if (res.ok) {
+                            ElMessage.success('删除成功');
+                            fetchRecords();
+                            fetchStats();
+                            fetchCategoryStats();
+                            fetchAlertStats();
+                        }
+                    } catch (err) {
+                        if (err !== 'cancel') {
+                            ElMessage.error('删除失败');
+                        }
+                    }
+                };
+
+                // 格式化数字
+                const formatNumber = (num, digits = 0) => {
+                    if (num === undefined || num === null) return '-';
+                    return Number(num).toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+                };
+
+                // 格式化日期
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '-';
+                    const date = new Date(dateStr);
+                    return date.toLocaleString('zh-CN');
+                };
+
+                // 窗口大小改变时重绘图表
+                window.addEventListener('resize', () => {
+                    barChart && barChart.resize();
+                    pieChart && pieChart.resize();
+                });
+
+                onMounted(() => {
+                    fetchRecords();
+                    fetchStats();
+                    fetchCategoryStats();
+                    fetchAlertStats();
+                });
+
+                return {
+                    records,
+                    stats,
+                    categoryStats,
+                    alertStats,
+                    page,
+                    pageSize,
+                    total,
+                    loading,
+                    fetchRecords,
+                    fetchAlertStats,
+                    rowAlertClass,
+                    handleUploadSuccess,
+                    handleUploadError,
+                    deleteRecord,
+                    formatNumber,
+                    formatDate
+                };
+            }
+        }).use(ElementPlus).mount('#app');
+    </script>
+</body>
+</html>
